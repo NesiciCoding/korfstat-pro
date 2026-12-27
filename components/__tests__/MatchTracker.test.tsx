@@ -40,7 +40,7 @@ vi.mock('../../hooks/useGameAudio', () => ({
   useGameAudio: () => ({ 
     playSound: vi.fn(),
     playShotClockBuzzer: vi.fn(),
-    playGameEndHorm: vi.fn()
+    playGameEndHorn: vi.fn()
   })
 }));
 
@@ -119,9 +119,6 @@ describe('MatchTracker High Intensity Coverage', () => {
         
         fireEvent.click(screen.getByTestId('mock-field'));
         
-        const teamModal = await screen.findByTestId('select-team-modal');
-        fireEvent.click(within(teamModal).getByTestId('select-home-team-btn'));
-        
         const playerModal = await screen.findByTestId('select-player-modal');
         fireEvent.click(within(playerModal).getByTestId('player-btn-P1'));
         
@@ -139,7 +136,6 @@ describe('MatchTracker High Intensity Coverage', () => {
         
         // Card flow via UI
         fireEvent.click(await screen.findByTestId('mock-field'));
-        fireEvent.click(await screen.findByTestId('select-home-team-btn'));
         fireEvent.click(within(await screen.findByTestId('select-player-modal')).getByTestId('player-btn-P1'));
         
         await screen.findByTestId('select-action-modal');
@@ -150,9 +146,6 @@ describe('MatchTracker High Intensity Coverage', () => {
 
         // Substitution Exception via Field Click
         fireEvent.click(screen.getByTestId('mock-field'), { clientX: 10, clientY: 50 });
-        const teamModalSub = await screen.findByTestId('select-team-modal');
-        fireEvent.click(within(teamModalSub).getByTestId('select-home-team-btn'));
-        
         const playerModal3 = await screen.findByTestId('select-player-modal');
         fireEvent.click(within(playerModal3).getByTestId('substitution-menu-btn'));
         const subOutModal = await screen.findByTestId('select-sub-out-modal');
@@ -207,7 +200,6 @@ describe('MatchTracker High Intensity Coverage', () => {
         
         // Penalty Flow 
         fireEvent.click(await screen.findByTestId('mock-field'), { clientX: 90, clientY: 50 });
-        fireEvent.click(await screen.findByTestId('select-home-team-btn'));
         fireEvent.click(within(await screen.findByTestId('select-player-modal')).getByTestId('player-btn-P1'));
         fireEvent.click(await screen.findByTestId('goal-miss-action-btn'));
         fireEvent.click(await screen.findByTestId('shot-type-btn-PENALTY'));
@@ -215,7 +207,6 @@ describe('MatchTracker High Intensity Coverage', () => {
 
         // Free Throw Flow
         fireEvent.click(await screen.findByTestId('mock-field'));
-        fireEvent.click(await screen.findByTestId('select-home-team-btn'));
         fireEvent.click(within(await screen.findByTestId('select-player-modal')).getByTestId('player-btn-P2'));
         fireEvent.click(await screen.findByTestId('goal-miss-action-btn'));
         fireEvent.click(await screen.findByTestId('shot-type-btn-FREE_THROW'));
@@ -229,19 +220,16 @@ describe('MatchTracker High Intensity Coverage', () => {
          
          // Turnover
          fireEvent.click(await screen.findByTestId('mock-field'));
-         fireEvent.click(await screen.findByTestId('select-home-team-btn'));
          fireEvent.click(within(await screen.findByTestId('select-player-modal')).getByTestId('player-btn-P1'));
          fireEvent.click(await screen.findByTestId('turnover-action-btn'));
 
          // Foul
          fireEvent.click(await screen.findByTestId('mock-field'));
-         fireEvent.click(await screen.findByTestId('select-home-team-btn'));
          fireEvent.click(within(await screen.findByTestId('select-player-modal')).getByTestId('player-btn-P1'));
          fireEvent.click(await screen.findByTestId('foul-action-btn'));
 
          // Rebound
          fireEvent.click(await screen.findByTestId('mock-field'));
-         fireEvent.click(await screen.findByTestId('select-home-team-btn'));
          fireEvent.click(within(await screen.findByTestId('select-player-modal')).getByTestId('player-btn-P1'));
          fireEvent.click(await screen.findByTestId('rebound-action-btn'));
 
@@ -252,7 +240,6 @@ describe('MatchTracker High Intensity Coverage', () => {
          renderWithProviders(<MatchTracker matchState={mockMatchState} onUpdateMatch={onUpdateMatch} onFinishMatch={onFinishMatch} onViewChange={onViewChange} socket={null} onSpotterAction={() => {}} />);
          
          fireEvent.click(await screen.findByTestId('mock-field'), { clientX: 10, clientY: 50 });
-         fireEvent.click(await screen.findByTestId('select-home-team-btn'));
          fireEvent.click(within(await screen.findByTestId('select-player-modal')).getByTestId('player-btn-P1'));
          fireEvent.click(await screen.findByTestId('goal-miss-action-btn'));
          fireEvent.click(await screen.findByTestId('shot-type-btn-RUNNING_IN'));
@@ -314,7 +301,6 @@ describe('MatchTracker High Intensity Coverage', () => {
          renderWithProviders(<MatchTracker matchState={mockMatchState} onUpdateMatch={onUpdateMatch} onFinishMatch={onFinishMatch} onViewChange={onViewChange} socket={null} onSpotterAction={() => {}} />);
          
          fireEvent.click(await screen.findByTestId('mock-field'), { clientX: 90, clientY: 50 });
-         fireEvent.click(await screen.findByTestId('select-home-team-btn'));
          
          const playerModal = await screen.findByTestId('select-player-modal');
          fireEvent.click(within(playerModal).getByTestId('player-btn-P1'));
@@ -356,7 +342,6 @@ describe('MatchTracker High Intensity Coverage', () => {
             
             // Click field for Penalty
             fireEvent.click(screen.getByTestId('mock-field'));
-            fireEvent.click(await screen.findByTestId('select-home-team-btn'));
             fireEvent.click(within(await screen.findByTestId('select-player-modal')).getByTestId('player-btn-P1'));
             fireEvent.click(await screen.findByTestId('goal-miss-action-btn'));
             fireEvent.click(await screen.findByTestId('shot-type-btn-PENALTY'));
@@ -368,6 +353,31 @@ describe('MatchTracker High Intensity Coverage', () => {
                 events: expect.arrayContaining([
                     expect.objectContaining({ type: 'SHOT', result: 'MISS', shotType: 'PENALTY' })
                 ])
+            }));
+        });
+    });
+
+    describe('Modular tracker flows', () => {
+        it('opens the player picker directly from a field click using possession', async () => {
+            renderWithProviders(<MatchTracker matchState={mockMatchState} onUpdateMatch={onUpdateMatch} onFinishMatch={onFinishMatch} onViewChange={onViewChange} socket={null} onSpotterAction={() => {}} />);
+
+            fireEvent.click(screen.getByTestId('mock-field'), { clientX: 10, clientY: 50 });
+
+            const playerModal = await screen.findByTestId('select-player-modal');
+            expect(screen.queryByTestId('select-team-modal')).not.toBeInTheDocument();
+            expect(within(playerModal).getByTestId('player-btn-P1')).toBeInTheDocument();
+        });
+
+        it('opens the action menu from a PlayerGrid player tile', async () => {
+            renderWithProviders(<MatchTracker matchState={mockMatchState} onUpdateMatch={onUpdateMatch} onFinishMatch={onFinishMatch} onViewChange={onViewChange} socket={null} onSpotterAction={() => {}} />);
+
+            fireEvent.click(screen.getByTestId('player-btn-P2'));
+
+            const actionModal = await screen.findByTestId('select-action-modal');
+            fireEvent.click(within(actionModal).getByTestId('turnover-action-btn'));
+
+            expect(onUpdateMatch).toHaveBeenCalledWith(expect.objectContaining({
+                events: expect.arrayContaining([expect.objectContaining({ type: 'TURNOVER', playerId: 'P2' })])
             }));
         });
     });
