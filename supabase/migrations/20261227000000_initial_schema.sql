@@ -1,9 +1,10 @@
 -- KorfStat Pro — initial Supabase schema
 --
 -- Creates the tables, indexes, RLS policies and RPCs used by the client:
---   clubs, club_members, subscriptions, matches, match_events
+--   clubs, club_invites, club_members, subscriptions, matches, match_events
 --   RPC create_club_with_owner(p_name, p_short_name, p_primary_color)
---   RPC lookup_club_by_invite(p_club_id)
+--   RPC join_club_by_invite(p_invite_code)
+--   RPC get_club_invite(p_club_id)
 --
 -- Row Level Security is enabled on every table. Anonymous access is denied.
 -- Authenticated users can only see their own matches/events and the data of
@@ -28,7 +29,16 @@ create table public.clubs (
   updated_at timestamptz not null default now()
 );
 
-comment on table public.clubs is 'Korfball clubs. Club id doubles as the temporary invite code in ClubOnboarding.tsx.';
+comment on table public.clubs is 'Korfball clubs. Club id is not an invite code; members join with a secret code from club_invites.';
+
+create table public.club_invites (
+  club_id uuid primary key references public.clubs(id) on delete cascade,
+  code text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  created_at timestamptz not null default now(),
+  check (code ~ '^[0-9a-f]{32}$')
+);
+
+comment on table public.club_invites is 'Secret invite codes for joining a club. Read by owner/admin through get_club_invite(); used only by join_club_by_invite().';
 
 create table public.club_members (
   id uuid primary key default gen_random_uuid(),
@@ -159,6 +169,7 @@ grant execute on function public.has_club_role(uuid, text[]) to authenticated;
 -- ---------------------------------------------------------------------------
 
 alter table public.clubs enable row level security;
+alter table public.club_invites enable row level security;
 alter table public.club_members enable row level security;
 alter table public.subscriptions enable row level security;
 alter table public.matches enable row level security;
@@ -179,17 +190,17 @@ create policy "Club owners can delete their club"
   on public.clubs for delete to authenticated
   using (public.has_club_role(id, array['owner']));
 
--- club_members: members can read the roster. A user can add themselves as a
--- scorer with the club UUID (the current invite-code flow). Owner/admin can
--- add non-owner roles and remove non-owner members. Only the owner can change
--- roles, and the owner row cannot be removed (prevents losing the last owner).
+-- club_invites: no client policies. Invite codes are read by owner/admin via
+-- get_club_invite() and validated only inside join_club_by_invite().
+
+-- club_members: members can read the roster. New members join only through
+-- join_club_by_invite() with a secret invite code. Owner/admin can add
+-- non-owner roles and remove non-owner members. Owner can manage any member;
+-- admin can manage non-owner members. The owner row cannot be removed
+-- (prevents losing the last owner).
 create policy "Club members can view club memberships"
   on public.club_members for select to authenticated
   using (public.has_club_role(club_id, array['owner', 'admin', 'scorer', 'viewer']));
-
-create policy "Users can join a club as scorer with its invite id"
-  on public.club_members for insert to authenticated
-  with check (user_id = auth.uid() and role = 'scorer');
 
 create policy "Club owners and admins can add members"
   on public.club_members for insert to authenticated
@@ -400,6 +411,9 @@ begin
   values (btrim(p_name), v_short_name, v_primary_color, v_user_id)
   returning id into v_club_id;
 
+  insert into public.club_invites (club_id)
+  values (v_club_id);
+
   insert into public.club_members (club_id, user_id, role)
   values (v_club_id, v_user_id, 'owner');
 
@@ -413,22 +427,80 @@ $$;
 revoke all on function public.create_club_with_owner(text, text, text) from public;
 grant execute on function public.create_club_with_owner(text, text, text) to authenticated;
 
--- Lets an authenticated user look up a single club by its invite UUID without
--- granting blanket SELECT access to the clubs table.
-create or replace function public.lookup_club_by_invite(p_club_id uuid)
-returns table (id uuid, name text)
-language sql
+-- Returns the secret invite code for a club to its owners and admins.
+create or replace function public.get_club_invite(p_club_id uuid)
+returns text
+language plpgsql
 stable
 security definer
 set search_path = public, pg_temp
 as $$
-  select c.id, c.name
-  from public.clubs c
-  where c.id = p_club_id;
+declare
+  v_code text;
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated' using errcode = '28000';
+  end if;
+
+  if not public.has_club_role(p_club_id, array['owner', 'admin']) then
+    raise exception 'Only club owners and admins can view the invite code' using errcode = '42501';
+  end if;
+
+  select ci.code into v_code
+  from public.club_invites ci
+  where ci.club_id = p_club_id;
+
+  return v_code;
+end;
 $$;
 
-revoke all on function public.lookup_club_by_invite(uuid) from public;
-grant execute on function public.lookup_club_by_invite(uuid) to authenticated;
+revoke all on function public.get_club_invite(uuid) from public;
+grant execute on function public.get_club_invite(uuid) to authenticated;
+
+-- Joins the caller to the club that owns the invite code as a scorer.
+-- Existing members keep their role and receive joined = false.
+create or replace function public.join_club_by_invite(p_invite_code text)
+returns table (id uuid, name text, joined boolean)
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_code text := lower(btrim(coalesce(p_invite_code, '')));
+  v_club public.clubs%rowtype;
+  v_inserted integer;
+begin
+  if v_user_id is null then
+    raise exception 'Not authenticated' using errcode = '28000';
+  end if;
+
+  if v_code = '' then
+    raise exception 'Invite code is required' using errcode = '22023';
+  end if;
+
+  select c.*
+    into v_club
+    from public.club_invites ci
+    join public.clubs c on c.id = ci.club_id
+   where ci.code = v_code;
+
+  if not found then
+    raise exception 'Club not found. Check the invite code and try again.' using errcode = 'P0002';
+  end if;
+
+  insert into public.club_members (club_id, user_id, role)
+  values (v_club.id, v_user_id, 'scorer')
+  on conflict (club_id, user_id) do nothing;
+
+  get diagnostics v_inserted = row_count;
+
+  return query select v_club.id, v_club.name, (v_inserted > 0);
+end;
+$$;
+
+revoke all on function public.join_club_by_invite(text) from public;
+grant execute on function public.join_club_by_invite(text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Privileges
@@ -436,6 +508,9 @@ grant execute on function public.lookup_club_by_invite(uuid) to authenticated;
 
 grant select, insert, update, delete on public.clubs, public.club_members,
   public.subscriptions, public.matches, public.match_events to authenticated;
+
+-- Invite codes are never readable or writable directly by API clients.
+revoke all on public.club_invites from anon, authenticated;
 
 revoke all on public.clubs, public.club_members, public.subscriptions,
   public.matches, public.match_events from anon;

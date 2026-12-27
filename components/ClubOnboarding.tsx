@@ -53,28 +53,16 @@ const ClubOnboarding: React.FC = () => {
     setIsLoading(true);
     setError(null);
     try {
-      // Invite code = club_id (UUID) for now — extend to invite tokens later.
-      // Use the lookup RPC so clubs table SELECT stays restricted to members.
-      const { data: clubRows, error: clubError } = await supabase.rpc('lookup_club_by_invite', {
-        p_club_id: inviteCode.trim(),
+      // The RPC validates the secret invite code and adds the caller as scorer.
+      const { data: joinRows, error: joinError } = await supabase.rpc('join_club_by_invite', {
+        p_invite_code: inviteCode.trim(),
       });
-      const club = Array.isArray(clubRows) ? clubRows[0] : clubRows;
+      if (joinError) throw joinError;
+      const result = Array.isArray(joinRows) ? joinRows[0] : joinRows;
+      if (!result) throw new Error('Club not found. Check the invite code and try again.');
+      if (!result.joined) throw new Error('You are already a member of this club.');
 
-      if (clubError || !club) throw new Error('Club not found. Check the invite code and try again.');
-
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      const { error: memberError } = await supabase
-        .from('club_members')
-        .insert({ club_id: club.id, user_id: user.id, role: 'scorer' });
-
-      if (memberError) {
-        if (memberError.code === '23505') throw new Error('You are already a member of this club.');
-        throw memberError;
-      }
-
-      setCreatedClubName(club.name);
+      setCreatedClubName(result.name);
       let success = await refreshClub();
       if (!success) {
         await new Promise(r => setTimeout(r, 1000));
@@ -217,17 +205,17 @@ const ClubOnboarding: React.FC = () => {
             </button>
             <h2 className="text-2xl font-black text-white mb-1">Join a club</h2>
             <p className="text-gray-400 text-sm mb-6">
-              Ask your club's owner for the <span className="font-semibold text-white">Club ID</span> (found in Club Settings).
+              Ask your club's owner or admin for the <span className="font-semibold text-white">invite code</span> (found in Club Settings).
             </p>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-300 mb-1">Club ID <span className="text-red-400">*</span></label>
+                <label className="block text-sm font-semibold text-gray-300 mb-1">Invite code <span className="text-red-400">*</span></label>
                 <input
                   type="text"
                   value={inviteCode}
                   onChange={e => setInviteCode(e.target.value)}
-                  placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                  placeholder="Paste the 32-character invite code"
                   className="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-gray-500 font-mono text-sm"
                   autoFocus
                 />
