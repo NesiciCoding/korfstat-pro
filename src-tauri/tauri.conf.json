@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "KorfStat Pro",
-  "version": "0.7.0",
+  "version": "0.9.0",
   "identifier": "com.nesicicoding.korfstatpro",
   "build": {
     "frontendDist": "../dist",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "KorfStat Pro Server",
+        "title": "KorfStat Pro",
         "width": 800,
         "height": 600,
         "resizable": true,
@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: asset: http://asset.localhost https://asset.localhost https://*.supabase.co https://api.qrserver.com http: https:; media-src 'self' blob: data: http: https:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost https://*.supabase.co wss://*.supabase.co https://cdn.tailwindcss.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* http://*:3001 http://*:3002 ws://*:3001 ws://*:3002 ws://*:4455 http://*:4455; frame-src 'self' http://localhost:* http://127.0.0.1:* http://*:3001 http://*:3002; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
     }
   },
   "bundle": {

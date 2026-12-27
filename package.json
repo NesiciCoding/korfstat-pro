@@ -23,7 +23,8 @@
     "tauri:build:win": "node scripts/build.js --target win",
     "tauri:build:linux": "node scripts/build.js --target linux",
     "tauri:build:debug": "node scripts/build.js --debug",
-    "tauri:build:all": "node scripts/build.js --target all"
+    "tauri:build:all": "node scripts/build.js --target all",
+    "check:versions": "node scripts/check-versions.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0",
