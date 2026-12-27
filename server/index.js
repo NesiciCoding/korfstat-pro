@@ -374,39 +374,12 @@ app.get('/api/companion/test', companionAuth, (req, res) => {
 // --- Ticker API ---
 /**
  * GET /api/ticker
- * Returns simplified match state for live broadcast tickers.
+ * Returns live ticker data for the active match.
  */
 app.get('/api/ticker', (req, res) => {
     const match = activeMatchId ? activeMatches.get(activeMatchId) : null;
     if (!match) return res.status(404).json({ error: 'No active match' });
-
-    let homeScore = 0;
-    let awayScore = 0;
-    if (match.events) {
-        homeScore = match.events.filter(e => e.type === 'SHOT' && e.result === 'GOAL' && e.teamId === 'HOME').length;
-        awayScore = match.events.filter(e => e.type === 'SHOT' && e.result === 'GOAL' && e.teamId === 'AWAY').length;
-    }
-
-    const now = Date.now();
-    let elapsed = match.timer.elapsedSeconds || 0;
-    if (match.timer.isRunning && match.timer.lastStartTime) {
-        elapsed += (now - match.timer.lastStartTime) / 1000;
-    }
-    const duration = match.halfDurationSeconds || 1500;
-    const remaining = Math.max(0, duration - elapsed);
-
-    res.json({
-        id: match.id,
-        homeTeam: { name: match.homeTeam.name, color: match.homeTeam.color, score: homeScore },
-        awayTeam: { name: match.awayTeam.name, color: match.awayTeam.color, score: awayScore },
-        timer: { 
-            remaining, 
-            isRunning: match.timer.isRunning,
-            display: `${Math.floor(remaining / 60)}:${Math.floor(remaining % 60).toString().padStart(2, '0')}`
-        },
-        period: match.currentHalf || 1,
-        shotClock: match.shotClock ? Math.ceil(match.shotClock.seconds) : null
-    });
+    res.json(getTickerData(match));
 });
 
 // Handle file uploads (Logos & Photos)
@@ -1386,56 +1359,75 @@ io.on('connection', (socket) => {
 });
 
 // Helper to extract simplified ticker data
-export function getTickerData(state) {
+export function getTickerData(state, now = Date.now()) {
     if (!state) return null;
 
-    // Calculate simple score from event log if running sum not explicitly stored, 
-    // but usually matchState has scores. If not, let's look at logic.
-    // The client sends the full state. Let's assume it has team names and we can derive score if needed
-    // or if the client sends score.
-    // Looking at previous code, matchState has `homeTeam` and `awayTeam` but score is often derived from events.
-    // Let's derive it safely here to be sure.
+    const homeTeam = state.homeTeam || {};
+    const awayTeam = state.awayTeam || {};
+    const homeId = homeTeam.id || 'HOME';
+    const awayId = awayTeam.id || 'AWAY';
+    const events = Array.isArray(state.events) ? state.events : [];
+
     let homeScore = 0;
     let awayScore = 0;
-    let lastEvent = null;
-
-    if (state.events) {
-        state.events.forEach(e => {
-            if (e.type === 'SHOT' && e.result === 'GOAL') {
-                if (e.teamId === 'HOME') homeScore++;
-                else awayScore++;
-            }
-        });
-        // Find last significant event
-        const significantEvents = state.events.filter(e => ['SHOT', 'SUBSTITUTION', 'TIMEOUT', 'CARD'].includes(e.type));
-        if (significantEvents.length > 0) {
-            lastEvent = significantEvents[significantEvents.length - 1]; // Last one
+    events.forEach((event) => {
+        if ((event.type === 'SHOT' || event.type === 'GOAL') && event.result === 'GOAL') {
+            if (event.teamId === homeId) homeScore++;
+            else if (event.teamId === awayId) awayScore++;
         }
+    });
+
+    const significantEvents = events.filter((event) =>
+        ['SHOT', 'GOAL', 'SUBSTITUTION', 'TIMEOUT', 'CARD'].includes(event.type)
+    );
+    const lastEvent = significantEvents.length > 0 ? significantEvents[significantEvents.length - 1] : null;
+
+    const timer = state.timer || { elapsedSeconds: 0, isRunning: false };
+    const duration = state.halfDurationSeconds
+        || state.profile?.periodDurationSeconds
+        || (state.profile?.halfDuration ? state.profile.halfDuration * 60 : 1500);
+    const period = state.currentHalf || 1;
+    let elapsed = Number(timer.elapsedSeconds) || 0;
+    if (timer.isRunning && timer.lastStartTime) {
+        elapsed += Math.max(0, (now - timer.lastStartTime) / 1000);
+    }
+    elapsed = Math.min(Math.max(0, elapsed), duration);
+    const remaining = Math.max(0, duration - elapsed);
+    const wholeRemaining = Math.floor(remaining);
+    const display = `${Math.floor(wholeRemaining / 60)}:${(wholeRemaining % 60).toString().padStart(2, '0')}`;
+
+    let shotClock = null;
+    if (state.shotClock) {
+        let shotClockSeconds = Number(state.shotClock.seconds) || 0;
+        if (state.shotClock.isRunning && state.shotClock.lastStartTime) {
+            shotClockSeconds -= Math.max(0, (now - state.shotClock.lastStartTime) / 1000);
+        }
+        shotClock = Math.max(0, Math.ceil(shotClockSeconds));
     }
 
     return {
-        matchId: state.matchId,
+        matchId: state.id ?? null,
         status: state.status || 'IN_PROGRESS',
         clock: {
-            period: state.period || 1, // Default to 1 if undefined
-            timerRunning: state.timerRunning,
-            timeRemaining: state.timeRemaining,
-            // Calculate current minute of play (1 - 50) based on last known state
-            // Korfball: 2 halves of 25 mins. 
-            // If Period 1: (25 - timeRemaining/60)
-            // If Period 2: 25 + (25 - timeRemaining/60)
-            // Note: If timer is running, this snapshot might be slightly stale by the time it reaches client,
-            // but for minute-level granularity it's fine.
-            currentMinute: Math.ceil(((state.period || 1) - 1) * 25 + (25 - (state.timeRemaining / 60)))
+            period,
+            timerRunning: Boolean(timer.isRunning),
+            timeRemaining: remaining,
+            elapsedSeconds: elapsed,
+            halfDurationSeconds: duration,
+            currentMinute: Math.ceil((period - 1) * (duration / 60) + elapsed / 60),
+            display
         },
         score: {
             home: homeScore,
             away: awayScore,
-            homeTeam: state.homeTeam?.name || 'Home',
-            awayTeam: state.awayTeam?.name || 'Away',
-            homeColor: state.homeTeam?.color || 'blue',
-            awayColor: state.awayTeam?.color || 'red'
+            homeTeam: homeTeam.name || 'Home',
+            awayTeam: awayTeam.name || 'Away',
+            homeColor: homeTeam.color || 'blue',
+            awayColor: awayTeam.color || 'red'
         },
+        shotClock,
+        shotClockRunning: Boolean(state.shotClock?.isRunning),
+        updatedAt: now,
         lastEvent: lastEvent ? {
             type: lastEvent.type,
             description: getEventDescription(lastEvent, state),
@@ -1446,15 +1438,18 @@ export function getTickerData(state) {
 
 function getEventDescription(event, state) {
     if (!event) return '';
+    const homePlayers = state.homeTeam?.players || [];
+    const awayPlayers = state.awayTeam?.players || [];
     const player = event.playerId ? (
-        state.homeTeam.players.find(p => p.id === event.playerId) ||
-        state.awayTeam.players.find(p => p.id === event.playerId)
+        homePlayers.find(p => p.id === event.playerId) ||
+        awayPlayers.find(p => p.id === event.playerId)
     ) : null;
     const playerName = player ? player.name : 'Unknown Player';
 
     switch (event.type) {
         case 'SHOT': return `${event.result === 'GOAL' ? 'GOAL' : 'Miss'} by ${playerName}`;
-        case 'SUBSTITUTION': return `Sub: ${playerName} ${event.subType === 'IN' ? 'In' : 'Out'}`; // Simplify
+        case 'GOAL': return `GOAL by ${playerName}`;
+        case 'SUBSTITUTION': return `Sub: ${playerName} ${event.subType === 'IN' ? 'In' : 'Out'}`;
         case 'CARD': return `${event.cardType} Card for ${playerName}`;
         default: return event.type;
     }
