@@ -25,23 +25,27 @@ npm install
 ```
 *This command downloads all the necessary "ingredients" the app needs to run.*
 
-### 2. Environment Setup (Optional - for AI Features)
+### 2. Environment Setup
 
-To use AI-powered features (match analysis, strategy reports, live commentary), you'll need a Gemini API key:
+Cloud sign-in and sync need a Supabase project. AI features are optional.
 
 1. Copy the example environment file:
    ```bash
    cp .env.example .env
    ```
 
-2. Get your free API key from [Google AI Studio](https://makersuite.google.com/app/apikey)
+2. For cloud sign-in and sync, open `.env` and set the two values from your [Supabase project API settings](https://supabase.com/dashboard/project/_/settings/api):
+   ```
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+   ```
 
-3. Open the `.env` file and replace `your_api_key_here` with your actual API key:
+3. Optional: for AI-powered features (match analysis, strategy reports, live commentary), add a Gemini API key from [Google AI Studio](https://makersuite.google.com/app/apikey):
    ```
    VITE_GEMINI_API_KEY=your_actual_api_key_here
    ```
 
-> **Note:** The app works perfectly without an API key! You'll still have full access to match tracking, statistics, timers, and all core features. AI features will simply be disabled.
+> **Note:** Without Supabase values the login page shows a setup banner and cloud sign-in is disabled, but you can still use **Offline/Guest Mode** with match tracking, statistics, timers and all core features. Without a Gemini key, AI features are disabled.
 
 ### 3. Start the App
 To launch the application, run:
@@ -110,9 +114,17 @@ npm run preview
 ### Deployment Options
 
 **Option 1: Static Hosting (Netlify, Vercel, GitHub Pages)**
-1. Run `npm run build`
-2. Deploy the `dist` folder to your hosting service
-3. Set environment variables in your hosting dashboard
+1. Set the build environment variables in your hosting dashboard:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+2. Run `npm run build`
+3. Deploy the `dist` folder to your hosting service
+
+**GitHub Pages (this repository's CI workflow):**
+Add both values as repository secrets before you push to `main`:
+1. Open **Settings > Secrets and variables > Actions**.
+2. Add repository secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. The `build` job fails with a clear error when either secret is missing, instead of deploying a build that cannot sign in.
 
 **Option 2: VPS/Server Deployment**
 1. Clone the repository on your server
@@ -125,7 +137,9 @@ npm run preview
    ```
 
 **Environment Variables for Production:**
-- `VITE_GEMINI_API_KEY` - Your Gemini API key
+- `VITE_SUPABASE_URL` - Your Supabase project URL (required for cloud sign-in and sync)
+- `VITE_SUPABASE_ANON_KEY` - Your Supabase anon key (required for cloud sign-in and sync)
+- `VITE_GEMINI_API_KEY` - Your Gemini API key (optional, for AI features)
 - Configure CORS in `server/index.js` for your domain
 
 ---
@@ -150,6 +164,11 @@ If you see errors about "npm run build" failing, it usually means there is a con
 **"WebSocket connection failed"**
 - Ensure the server is running (this should start automatically with `npm run dev:multi`).
 - Check your firewall settings if using multiple devices on the network.
+
+**"Cloud sign-in is not configured"**
+- Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`, then restart the dev server.
+- For the GitHub Pages site, add both values as repository secrets under **Settings > Secrets and variables > Actions**.
+- Without them you can still use **Offline/Guest Mode**.
 
 **"AI features not working"**
 - Verify your `VITE_GEMINI_API_KEY` is set correctly in the `.env` file.
