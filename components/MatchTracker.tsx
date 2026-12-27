@@ -20,6 +20,7 @@ import { useDialog } from '../hooks/useDialog';
 import SocialShareModal from './SocialShareModal';
 import { useVoiceCommands, VoiceCommandAction } from '../hooks/useVoiceCommands';
 import { broadcasterService } from '../services/BroadcasterService';
+import { getServerBase } from '../lib/serverUrl';
 
 interface MatchTrackerProps {
   matchState: MatchState;
@@ -67,7 +68,7 @@ const MatchTracker: React.FC<MatchTrackerProps> = ({ matchState, onUpdateMatch, 
   React.useEffect(() => {
     const fetchIp = async () => {
       try {
-        const response = await fetch(`${window.location.origin.replace(':5173', ':3002')}/api/companion/setup-info`);
+        const response = await fetch(`${getServerBase()}/api/companion/setup-info`);
         const data = await response.json();
         if (data.localIp) {
           setServerIp(data.localIp);
@@ -1560,12 +1561,12 @@ const MatchTracker: React.FC<MatchTrackerProps> = ({ matchState, onUpdateMatch, 
             
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 mb-6">
                <div className="text-xs font-mono text-indigo-600 break-all mb-3 text-center">
-                 http://{serverIp}:3002/?view=VOTING
+                 {getServerBase(serverIp)}/?view=VOTING
                </div>
                <button 
                 data-testid="copy-link-btn"
                 onClick={async () => {
-                  await navigator.clipboard.writeText(`http://${serverIp}:3002/?view=VOTING`);
+                  await navigator.clipboard.writeText(`${getServerBase(serverIp)}/?view=VOTING`);
                   await alert(t('matchTracker.copySuccess'));
                 }}
                 className="w-full py-2 bg-indigo-600 text-white rounded-lg font-bold text-sm"

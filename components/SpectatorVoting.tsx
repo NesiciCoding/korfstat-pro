@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { io } from 'socket.io-client';
 import { MatchState, Player } from '../types';
 import { Trophy, CheckCircle2, AlertCircle, Users } from 'lucide-react';
+import { getServerBase } from '../lib/serverUrl';
 
 const SpectatorVoting: React.FC = () => {
   const { t } = useTranslation();
@@ -13,8 +14,7 @@ const SpectatorVoting: React.FC = () => {
   const [socket, setSocket] = useState<any>(null);
 
   useEffect(() => {
-    const SOCKET_URL = `${window.location.protocol}//${window.location.hostname}:3002`;
-    const newSocket = io(SOCKET_URL);
+    const newSocket = io(getServerBase());
     setSocket(newSocket);
 
     newSocket.emit('register-view', 'VOTING');

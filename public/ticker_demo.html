@@ -155,7 +155,8 @@
     </div>
 
     <script>
-        const SOCKET_URL = 'http://localhost:3002';
+        const serverParam = new URLSearchParams(window.location.search).get('server');
+        const SOCKET_URL = serverParam || `${window.location.protocol === 'https:' ? 'https:' : 'http:'}//${window.location.hostname || 'localhost'}:3002`;
         const socket = io(SOCKET_URL, {
             reconnection: true,
             reconnectionAttempts: Infinity,

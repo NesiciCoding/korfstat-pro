@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '../hooks/useDialog';
 import { Copy, Download, CheckCircle, XCircle, RefreshCw, Wifi, Zap, ChevronDown, ChevronUp, ExternalLink, ShieldCheck } from 'lucide-react';
+import { getServerBase } from '../lib/serverUrl';
 
 interface SetupInfo {
   serverUrl: string;
@@ -36,7 +37,7 @@ const CompanionSetup: React.FC<CompanionSetupProps> = ({ onNavigate }) => {
   const [pushSaved, setPushSaved] = useState(false);
   const [pushError, setPushError] = useState('');
 
-  const serverBase = `${window.location.protocol}//${window.location.hostname}:3002`;
+  const serverBase = getServerBase();
 
   // Fetch setup info (token, IPs) from the server
   const fetchSetupInfo = useCallback(async () => {
@@ -217,7 +218,7 @@ const CompanionSetup: React.FC<CompanionSetupProps> = ({ onNavigate }) => {
         <div className="flex-1 space-y-2">
           <InfoRow
             label="Server URL"
-            value={setupInfo ? `http://${setupInfo.localIp}:${setupInfo.serverPort}` : serverBase}
+            value={setupInfo ? getServerBase(setupInfo.localIp) : serverBase}
             copyKey="url"
           />
           <InfoRow
@@ -310,7 +311,7 @@ const CompanionSetup: React.FC<CompanionSetupProps> = ({ onNavigate }) => {
             {
               n: 2,
               title: 'Add a "Generic HTTP" connection',
-              body: `In Companion's web UI (port 8888), go to Connections → Add. Search for "Generic HTTP". Set Base URL to: http://${setupInfo?.localIp ?? window.location.hostname}:3002 and add a default header X-Companion-Token = ${setupInfo?.token ?? 'korfstat'}.`,
+              body: `In Companion's web UI (port 8888), go to Connections → Add. Search for "Generic HTTP". Set Base URL to: ${getServerBase(setupInfo?.localIp ?? window.location.hostname)} and add a default header X-Companion-Token = ${setupInfo?.token ?? 'korfstat'}.`,
             },
             {
               n: 3,

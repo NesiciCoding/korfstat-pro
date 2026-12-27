@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSettings, Settings } from '../contexts/SettingsContext';
 import CompanionSetup from './CompanionSetup';
 import AssetUploader from './AssetUploader';
+import { getServerBase } from '../lib/serverUrl';
 import BroadcasterSettingsView from './BroadcasterSettingsView';
 
 interface SettingsModalProps {
@@ -379,7 +380,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onNaviga
                                             {settings.sponsorLogos.map((url, idx) => (
                                                 <div key={idx} className="group relative aspect-video bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
                                                     <img 
-                                                        src={url.startsWith('http') ? url : `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}${url}`} 
+                                                        src={url.startsWith('http') ? url : `${getServerBase()}${url}`}
                                                         alt={`Sponsor ${idx + 1}`}
                                                         className="w-full h-full object-contain p-2"
                                                     />

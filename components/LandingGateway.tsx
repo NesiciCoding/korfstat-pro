@@ -16,6 +16,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { getScore } from '../utils/matchUtils';
+import { getServerBase } from '../lib/serverUrl';
 
 interface LandingPageProps {
   onNavigate: (view: any) => void;
@@ -38,7 +39,7 @@ export default function LandingPage({
 
   useEffect(() => {
     // Fetch active matches from server on mount (LAN/Cloud discovery)
-    fetch('http://localhost:3002/api/matches/active')
+    fetch(`${getServerBase()}/api/matches/active`)
       .then(res => res.json())
       .then(data => setActiveMatches(data))
       .catch(() => {});

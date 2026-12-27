@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { generateUUID } from '../utils/uuid';
+import { getServerBase } from '../lib/serverUrl';
 
 interface LogEntry {
   id: string;
@@ -59,7 +60,7 @@ const CompanionDashboard: React.FC<CompanionDashboardProps> = ({ socket, onBack 
   useEffect(() => {
     const fetchInfo = async () => {
       try {
-        const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3002/api/companion/setup-info`);
+        const response = await fetch(`${getServerBase()}/api/companion/setup-info`);
         const data = await response.json();
         setSetupInfo(data);
         if (data.activeMatch) {
@@ -141,7 +142,7 @@ const CompanionDashboard: React.FC<CompanionDashboardProps> = ({ socket, onBack 
   }, [matchState]);
 
   const triggerAction = async (endpoint: string, method: 'GET' | 'POST' = 'POST', body: any = {}) => {
-    const serverUrl = `${window.location.protocol}//${window.location.hostname}:3002`;
+    const serverUrl = getServerBase();
     try {
       const response = await fetch(`${serverUrl}${endpoint}`, {
         method,
@@ -323,10 +324,10 @@ const CompanionDashboard: React.FC<CompanionDashboardProps> = ({ socket, onBack 
           {/* Connection Info */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-gray-800/50 rounded-xl border border-gray-700 p-3">
-              <p className="text-[10px] text-gray-500 uppercase font-black mb-1">Server URL (3002)</p>
+              <p className="text-[10px] text-gray-500 uppercase font-black mb-1">Server URL</p>
               <div className="flex items-center justify-between">
-                <code className="text-xs text-indigo-400">http://{setupInfo?.localIp || '...'}:3002</code>
-                <button onClick={() => navigator.clipboard.writeText(`http://${setupInfo?.localIp}:3002`)}><Copy size={12}/></button>
+                <code className="text-xs text-indigo-400">{getServerBase(setupInfo?.localIp || undefined)}</code>
+                <button onClick={() => navigator.clipboard.writeText(getServerBase(setupInfo?.localIp || undefined))}><Copy size={12}/></button>
               </div>
             </div>
             <div className="bg-gray-800/50 rounded-xl border border-gray-700 p-3">

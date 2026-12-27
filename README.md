@@ -58,6 +58,14 @@ This can be useful when you have multiple devices needed to record statistics du
  
 When launching using the app will automatically start in the background and you can access it by navigating to the IP address of the device running the app in a browser. 
 
+### How the client finds the server
+The client uses one helper, `getServerBase()` in `lib/serverUrl.ts`, for every REST, upload and Socket.IO connection:
+
+- **Development (`npm run dev:multi`):** the app runs on `http://localhost:3000`, and the client calls the local server at `http://localhost:3002`.
+- **LAN / other devices:** devices open the app on the host machine's IP; the client uses the same protocol and host with port `3002` (for example `http://192.168.1.10:3002`). Set `VITE_SERVER_PORT` to use a different port.
+- **HTTPS / GitHub Pages / remote hosting:** set `VITE_SERVER_URL` to the full server URL (for example `https://korfstat.example.com`) in `.env` and in the build environment. An HTTPS page cannot call the default HTTP local server. A full `VITE_API_URL` is also accepted for older deployments.
+- **Tauri desktop:** `tauri://localhost` connects to `http://localhost:3002`, or to `VITE_SERVER_URL` when it is configured.
+
 ---
 
 ## 📱 Key Features & Modules
@@ -126,6 +134,8 @@ npm run preview
 
 **Environment Variables for Production:**
 - `VITE_GEMINI_API_KEY` - Your Gemini API key
+- `VITE_SERVER_URL` - Full URL of the KorfStat server when the app is hosted on HTTPS or another domain
+- `VITE_SERVER_PORT` - Local server port (default `3002`)
 - Configure CORS in `server/index.js` for your domain
 
 ---

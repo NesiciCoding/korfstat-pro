@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Copy, Check, ExternalLink, Monitor, Layout, Eye, Palette, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { getServerBase } from '../lib/serverUrl';
 
 const TickerCustomizer: React.FC = () => {
     const { t } = useTranslation();
@@ -12,7 +13,7 @@ const TickerCustomizer: React.FC = () => {
 
     useEffect(() => {
         // Find latest active matchId for preview/testing
-        fetch(`${window.location.origin}/api/matches/active`)
+        fetch(`${getServerBase()}/api/matches/active`)
             .then(res => res.json())
             .then(data => {
                 if (data.length > 0) setActiveMatchId(data[0].id);

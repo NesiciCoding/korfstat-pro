@@ -11,6 +11,7 @@ import DashboardWidget, { WidgetConfig } from './DashboardWidget';
 import { useSettings } from '../contexts/SettingsContext';
 import { generateUUID } from '../utils/uuid';
 import { useClub } from '../contexts/ClubContext';
+import { getServerBase } from '../lib/serverUrl';
 
 const PLAN_BADGE: Record<string, { label: string; className: string }> = {
   free:    { label: 'Free',    className: 'bg-gray-700/60 text-gray-300' },
@@ -96,13 +97,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, activeSessions = [], ma
 
   React.useEffect(() => {
     // Fetch active matches from server on mount
-    const protocol = window.location.protocol;
-    const hostname = window.location.hostname;
-    const fetchUrl = (protocol === 'tauri:' || hostname === 'tauri.localhost' || hostname === 'localhost' || hostname === '127.0.0.1')
-        ? 'http://localhost:3002'
-        : `${window.location.origin.replace(':5173', ':3002').replace(':3000', ':3002')}`;
-
-    fetch(`${fetchUrl}/api/matches/active`)
+    fetch(`${getServerBase()}/api/matches/active`)
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) {
@@ -185,13 +180,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, activeSessions = [], ma
   React.useEffect(() => {
     const fetchIp = async () => {
       try {
-        const protocol = window.location.protocol;
-        const hostname = window.location.hostname;
-        const fetchUrl = (protocol === 'tauri:' || hostname === 'tauri.localhost' || hostname === 'localhost' || hostname === '127.0.0.1')
-            ? 'http://localhost:3002'
-            : `${window.location.origin.replace(':5173', ':3002').replace(':3000', ':3002')}`;
-
-        const response = await fetch(`${fetchUrl}/api/companion/setup-info`);
+        const response = await fetch(`${getServerBase()}/api/companion/setup-info`);
         const data = await response.json();
         if (data.localIp) {
           setServerIp(data.localIp);
@@ -353,7 +342,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, activeSessions = [], ma
             
             <div className="hidden md:flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full text-[10px] font-mono text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              {serverIp}:3002
+              {new URL(getServerBase(serverIp)).host}
             </div>
           </div>
         </div>
