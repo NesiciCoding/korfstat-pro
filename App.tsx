@@ -420,7 +420,8 @@ function AppContent() {
     );
   }
 
-  const publicViews = ['LANDING', 'ABOUT', 'PRIVACY', 'SUPPORT', 'API_DOCS', 'TICKER', 'TICKER_OVERLAY'];
+  // Read-only display, OBS, big-screen and voting views stay available without an account or club.
+  const publicViews = ['LANDING', 'ABOUT', 'PRIVACY', 'SUPPORT', 'API_DOCS', 'TICKER', 'TICKER_OVERLAY', 'STREAM_OVERLAY', 'SHOT_CLOCK', 'LIVE', 'VOTING'];
 
   if (!user && !publicViews.includes(view)) {
     return <LoginPage onLoginSuccess={setUser} onBack={() => setView('LANDING')} />;
