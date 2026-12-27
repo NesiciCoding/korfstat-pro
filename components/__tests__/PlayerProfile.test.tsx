@@ -47,7 +47,7 @@ describe('PlayerProfile', () => {
         
         expect(screen.getByText(/Daan/i)).toBeInTheDocument();
         expect(screen.getByText(/Preuninger/i)).toBeInTheDocument();
-        expect(screen.getByText(/7/)).toBeInTheDocument(); // Shirt number
+        expect(screen.getByText('7')).toBeInTheDocument(); // Shirt number
         expect(screen.getByTestId('career-goals')).toHaveTextContent('1');
     });
 
