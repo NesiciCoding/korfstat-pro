@@ -107,10 +107,14 @@ export default defineConfig(({ command, mode }) => {
           'vite.config.ts',
           'server/index.js',
         ],
-        statements: 70,
-        branches: 65,
-        functions: 70,
-        lines: 70,
+        // Floors set just below the current coverage (Dec 2026) so the pipeline
+        // fails on regressions instead of silently ignoring old top-level keys.
+        thresholds: {
+          statements: 64,
+          branches: 54,
+          functions: 59,
+          lines: 66,
+        },
       },
     },
     define: {
