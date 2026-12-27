@@ -118,11 +118,17 @@ npm run preview
 1. Clone the repository on your server
 2. Run `npm install`  
 3. Create `.env` file with your configuration
-4. Run `npm run dev:multi` or use a process manager like `pm2`:
+4. Build the frontend and start the Express server (it serves the app, assets, API, uploads and WebSockets on port 3002):
+   ```bash
+   npm run build
+   npm run server
+   ```
+   To keep it running with a process manager like `pm2`:
    ```bash
    npm install -g pm2
-   pm2 start npm --name "korfstat" -- run dev:multi
+   pm2 start npm --name "korfstat" -- run server
    ```
+   Open `http://<server-ip>:3002` in a browser.
 
 **Environment Variables for Production:**
 - `VITE_GEMINI_API_KEY` - Your Gemini API key

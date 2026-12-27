@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "server": "node server/index.js",
-    "dev:server": "node server/index.js",
+    "server": "node server/serve.js",
+    "dev:server": "node server/serve.js",
     "dev:multi": "concurrently \"npm run server\" \"npm run dev\"",
     "build": "vite build",
     "deploy": "vite build && node scripts/deploy-ftp.js",
