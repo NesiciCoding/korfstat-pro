@@ -15,6 +15,9 @@ export default function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
   const [loading, setLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const supabaseConfigured = Boolean(
+    import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY
+  );
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,6 +72,16 @@ export default function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
             </p>
           </div>
 
+          {!supabaseConfigured && (
+            <div
+              data-testid="supabase-setup-banner"
+              className="mb-6 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm p-3 rounded-xl"
+            >
+              Cloud sign-in is not configured. Set <code>VITE_SUPABASE_URL</code> and{' '}
+              <code>VITE_SUPABASE_ANON_KEY</code> in your environment, or use Offline/Guest Mode.
+            </div>
+          )}
+
           <form onSubmit={handleAuth} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 px-1">Email Address</label>
@@ -80,6 +93,7 @@ export default function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-gray-800/50 border border-gray-700 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                   placeholder="coach@vitesse.nl"
+                  disabled={!supabaseConfigured}
                   required
                 />
               </div>
@@ -95,6 +109,7 @@ export default function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full bg-gray-800/50 border border-gray-700 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                   placeholder="••••••••"
+                  disabled={!supabaseConfigured}
                   required
                 />
               </div>
@@ -108,7 +123,7 @@ export default function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !supabaseConfigured}
               className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-600/20 transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
             >
               {loading ? (
