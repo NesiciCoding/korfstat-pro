@@ -53,12 +53,12 @@ const ClubOnboarding: React.FC = () => {
     setIsLoading(true);
     setError(null);
     try {
-      // Invite code = club_id (UUID) for now — extend to invite tokens later
-      const { data: club, error: clubError } = await supabase
-        .from('clubs')
-        .select('id, name')
-        .eq('id', inviteCode.trim())
-        .single();
+      // Invite code = club_id (UUID) for now — extend to invite tokens later.
+      // Use the lookup RPC so clubs table SELECT stays restricted to members.
+      const { data: clubRows, error: clubError } = await supabase.rpc('lookup_club_by_invite', {
+        p_club_id: inviteCode.trim(),
+      });
+      const club = Array.isArray(clubRows) ? clubRows[0] : clubRows;
 
       if (clubError || !club) throw new Error('Club not found. Check the invite code and try again.');
 

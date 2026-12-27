@@ -43,6 +43,36 @@ To use AI-powered features (match analysis, strategy reports, live commentary), 
 
 > **Note:** The app works perfectly without an API key! You'll still have full access to match tracking, statistics, timers, and all core features. AI features will simply be disabled.
 
+### 2b. Cloud Sync & Clubs (Optional — Supabase)
+
+Cloud sync, clubs, and subscriptions use [Supabase](https://supabase.com/). The app still works offline without it, but you need a project for cloud features.
+
+1. Create a free project at the [Supabase dashboard](https://supabase.com/dashboard).
+2. Run the SQL migration(s) in [`supabase/migrations/`](supabase/migrations/) against the project:
+   - **Supabase CLI:** `supabase link --project-ref <your-project-ref>` then `supabase db push`.
+   - **SQL Editor:** open `supabase/migrations/20261227000000_initial_schema.sql` and run it.
+   
+   The migration creates the `clubs`, `club_members`, `subscriptions`, `matches`, and `match_events` tables, indexes, Row Level Security (RLS) policies, and the `create_club_with_owner` and `lookup_club_by_invite` functions. See [`supabase/README.md`](supabase/README.md) for the full schema and policy matrix.
+3. In **Authentication → Providers**, enable **Email** (and any other sign-in providers you want). Add your app URL to **URL Configuration → Redirect URLs**.
+4. Copy the Project URL and **anon public** key from **Project Settings → API** into `.env`:
+   ```bash
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-anon-public-key
+   ```
+5. Restart `npm run dev:multi`. Sign in, then create or join a club from the onboarding screen.
+
+**Migrating existing local matches (optional):** `scripts/backfillToSupabase.js` uploads SQLite matches to Supabase. It needs server-side variables that must never be exposed in the browser bundle:
+
+```bash
+SUPABASE_URL=https://your-project.supabase.co \
+SUPABASE_SERVICE_KEY=your-service-role-key \
+USER_ID=your-auth-user-uuid \
+CLUB_ID=your-club-uuid \
+node scripts/backfillToSupabase.js
+```
+
+The `SERVICE_KEY` bypasses RLS, so keep it out of `.env`-style `VITE_*` variables and never commit it. No Supabase Storage bucket is required: logos and player photos are still served from the local server uploads folder.
+
 ### 3. Start the App
 To launch the application, run:
 
@@ -126,6 +156,8 @@ npm run preview
 
 **Environment Variables for Production:**
 - `VITE_GEMINI_API_KEY` - Your Gemini API key
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` - Client-side Supabase project URL and anon public key (safe to expose in the built bundle)
+- `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `USER_ID`, `CLUB_ID` - Only for `scripts/backfillToSupabase.js`; keep the service key server-side and never expose it in `VITE_*` variables
 - Configure CORS in `server/index.js` for your domain
 
 ---
