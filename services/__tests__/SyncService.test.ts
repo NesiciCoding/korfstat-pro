@@ -15,6 +15,9 @@ vi.mock('../../lib/supabase', () => ({
   }
 }));
 
+// Query-builder methods exist only on the mock, not on SupabaseClient's type.
+const db = supabase as any;
+
 const { SyncService } = await vi.importActual<typeof import('../SyncService')>('../SyncService');
 
 describe('SyncService', () => {
@@ -45,12 +48,12 @@ describe('SyncService', () => {
     });
 
     it('should upsert match data to supabase', async () => {
-      (vi.mocked(supabase).upsert as any).mockResolvedValue({ data: [mockMatch], error: null } as any);
+      db.upsert.mockResolvedValue({ data: [mockMatch], error: null } as any);
       
       await service.syncMatch(mockMatch);
       
       expect(supabase.from).toHaveBeenCalledWith('matches');
-      expect(supabase.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      expect(db.upsert).toHaveBeenCalledWith(expect.objectContaining({
         id: mockMatch.id,
         user_id: mockUserId,
         home_team_name: mockMatch.homeTeam.name,
@@ -59,7 +62,7 @@ describe('SyncService', () => {
 
     it('should log error if upsert fails', async () => {
       const consoleSpacer = vi.spyOn(console, 'error').mockImplementation(() => {});
-      (vi.mocked(supabase).upsert as any).mockResolvedValue({ data: null, error: new Error('Upsert failed') } as any);
+      db.upsert.mockResolvedValue({ data: null, error: new Error('Upsert failed') } as any);
       
       await service.syncMatch(mockMatch);
       
@@ -81,7 +84,7 @@ describe('SyncService', () => {
     it('should load matches from supabase', async () => {
       const mockRows = [{ data_json: { id: '1' } }, { data_json: { id: '2' } }];
       // loadMatches terminates with .limit(), not .order()
-      (vi.mocked(supabase).limit as any).mockResolvedValue({ data: mockRows, error: null } as any);
+      db.limit.mockResolvedValue({ data: mockRows, error: null } as any);
 
       const results = await service.loadMatches();
 
@@ -92,7 +95,7 @@ describe('SyncService', () => {
 
     it('should handle errors during load', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      (vi.mocked(supabase).limit as any).mockResolvedValue({ data: null, error: new Error('Load failed') } as any);
+      db.limit.mockResolvedValue({ data: null, error: new Error('Load failed') } as any);
 
       const results = await service.loadMatches();
       expect(results).toEqual([]);
@@ -107,18 +110,18 @@ describe('SyncService', () => {
     });
 
     it('should delete match from supabase', async () => {
-      (vi.mocked(supabase).eq as any).mockResolvedValue({ error: null } as any);
+      db.eq.mockResolvedValue({ error: null } as any);
       
       await service.deleteMatch('match-1');
       
       expect(supabase.from).toHaveBeenCalledWith('matches');
-      expect(supabase.delete).toHaveBeenCalled();
-      expect(supabase.eq).toHaveBeenCalledWith('id', 'match-1');
+      expect(db.delete).toHaveBeenCalled();
+      expect(db.eq).toHaveBeenCalledWith('id', 'match-1');
     });
 
     it('should handle errors during delete', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      (vi.mocked(supabase).eq as any).mockResolvedValue({ error: new Error('Delete failed') } as any);
+      db.eq.mockResolvedValue({ error: new Error('Delete failed') } as any);
       
       await service.deleteMatch('match-1');
       expect(console.error).toHaveBeenCalled();
