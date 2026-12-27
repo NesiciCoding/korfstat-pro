@@ -70,13 +70,16 @@ export default defineConfig(({ command, mode }) => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            'vendor-react': ['react', 'react-dom'],
-            'vendor-socket': ['socket.io-client'],
-            'vendor-charts': ['recharts'],
-            'vendor-pdf': ['jspdf'],
-            'vendor-excel': ['xlsx'],
-            'vendor-ui': ['lucide-react'],
+          // Vite 8 (Rolldown) requires manualChunks as a function.
+          manualChunks(id: string) {
+            const path = id.replace(/\\/g, '/');
+            if (!path.includes('/node_modules/')) return;
+            if (path.includes('/node_modules/react/') || path.includes('/node_modules/react-dom/')) return 'vendor-react';
+            if (path.includes('/node_modules/socket.io-client/')) return 'vendor-socket';
+            if (path.includes('/node_modules/recharts/')) return 'vendor-charts';
+            if (path.includes('/node_modules/jspdf/')) return 'vendor-pdf';
+            if (path.includes('/node_modules/xlsx/')) return 'vendor-excel';
+            if (path.includes('/node_modules/lucide-react/')) return 'vendor-ui';
           }
         }
       },
