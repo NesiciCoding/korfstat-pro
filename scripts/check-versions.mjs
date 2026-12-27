@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,6 +15,7 @@ const cargoLock = readFileSync(join(root, 'src-tauri/Cargo.lock'), 'utf8');
 const cargoPackageSection = cargoToml.match(/^\[package\]([\s\S]*?)(?=^\[)/m)?.[1] ?? '';
 const cargoName = cargoPackageSection.match(/^name\s*=\s*"([^"]+)"/m)?.[1];
 const cargoVersion = cargoPackageSection.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+const cargoLicense = cargoPackageSection.match(/^license\s*=\s*"([^"]+)"/m)?.[1];
 const cargoLockPackage = [...cargoLock.matchAll(/\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"/g)]
   .find((match) => match[1] === cargoName);
 
@@ -27,16 +28,24 @@ const versions = {
   'src-tauri/Cargo.lock': cargoLockPackage?.[2],
 };
 
+const licenseFileExists = existsSync(join(root, 'LICENSE'));
+const licenseMatches = Boolean(packageJson.license) && cargoLicense === packageJson.license && licenseFileExists;
+
 const mismatches = Object.entries(versions).filter(([, version]) => version !== packageJson.version);
-if (mismatches.length > 0 || cargoName !== packageJson.name) {
-  console.error('Version or package name mismatch:');
+if (mismatches.length > 0 || cargoName !== packageJson.name || !licenseMatches) {
+  console.error('Version, package name or license mismatch:');
   for (const [file, version] of Object.entries(versions)) {
     console.error(`  ${file}: ${version ?? 'missing'} (expected ${packageJson.version})`);
   }
   if (cargoName !== packageJson.name) {
     console.error(`  src-tauri/Cargo.toml package name: ${cargoName ?? 'missing'} (expected ${packageJson.name})`);
   }
+  if (!licenseMatches) {
+    console.error(`  package.json license: ${packageJson.license ?? 'missing'}`);
+    console.error(`  src-tauri/Cargo.toml license: ${cargoLicense ?? 'missing'}`);
+    console.error(`  LICENSE file: ${licenseFileExists ? 'present' : 'missing'}`);
+  }
   process.exit(1);
 }
 
-console.log(`Version ${packageJson.version} matches in all app manifests.`);
+console.log(`Version ${packageJson.version} and license ${packageJson.license} match in all app manifests.`);
