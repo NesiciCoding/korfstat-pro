@@ -12,7 +12,8 @@ import { watchSyncPlugin } from './config/vite-plugins/watch-sync';
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   
-  const plugins = [
+  // Mixed Vite/Vitest plugin types come from different bundled Vite versions.
+  const plugins: any[] = [
     react(),
     visualizer({
       filename: './dist/stats.html',

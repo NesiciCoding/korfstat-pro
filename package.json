@@ -12,6 +12,7 @@
     "deploy": "vite build && node scripts/deploy-ftp.js",
     "preview": "vite preview",
     "test": "vitest",
+    "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "coverage": "vitest run --coverage",
     "analyze": "vite build && open dist/stats.html",
