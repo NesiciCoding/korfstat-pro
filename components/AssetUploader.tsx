@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { localServerClient } from '../lib/localServerClient';
+import { getServerBase } from '../lib/serverUrl';
 
 interface AssetUploaderProps {
   onUploadSuccess: (url: string) => void;
@@ -18,14 +20,10 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Derive full server URL for the asset (assuming dev server is on 3001 if not same origin)
-  // In production with Tauri/bundled, it might be same-origin, but we need to handle dev.
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-  
   const getFullUrl = (url?: string) => {
     if (!url) return undefined;
     if (url.startsWith('http')) return url;
-    return `${baseUrl}${url}`;
+    return `${getServerBase()}${url}`;
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -45,21 +43,12 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({
     setIsUploading(true);
     setError(null);
 
-    const formData = new FormData();
-    formData.append('asset', file);
-
     try {
-      const response = await fetch(`${baseUrl}/api/upload`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error('Upload failed');
+      const { data, error } = await localServerClient.uploadFile(file);
+      if (error) {
+        throw new Error(error.message || 'Upload failed');
       }
-
-      const data = await response.json();
-      if (data.url) {
+      if (data?.url) {
         onUploadSuccess(data.url);
       } else {
         throw new Error('No URL returned from server');

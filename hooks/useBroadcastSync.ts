@@ -3,6 +3,7 @@ import { io, Socket } from 'socket.io-client';
 import { MatchState } from '../types';
 import { generateUUID } from '../utils/uuid';
 import { useSettings } from '../contexts/SettingsContext';
+import { getServerBase } from '../lib/serverUrl';
 
 export const useBroadcastSync = (
     matchId: string | undefined,
@@ -69,40 +70,39 @@ export const useBroadcastSync = (
         let isMounted = true;
 
         const initSocket = async () => {
-            let protocol = window.location.protocol;
-            let hostname = window.location.hostname;
+            const serverBase = getServerBase();
+            let socketUrl = serverBase;
+            const { protocol, hostname } = window.location;
 
-            // If running in Tauri (or localhost browser), try to resolve Network IP from local backend
-            // This ensures cross-device tracking uses the correct IP address instead of failing on tauri://
+            // If running in Tauri (or localhost browser), try to resolve the LAN IP from the local backend.
+            // This ensures cross-device tracking uses the correct IP address instead of failing on tauri://.
             if (protocol === 'tauri:' || hostname === 'tauri.localhost' || hostname === 'localhost' || hostname === '127.0.0.1') {
                 try {
                     const controller = new AbortController();
                     const timeoutId = setTimeout(() => controller.abort(), 1000);
-                    const response = await fetch('http://localhost:3002/api/companion/setup-info', { signal: controller.signal });
+                    const response = await fetch(`${serverBase}/api/companion/setup-info`, { signal: controller.signal });
                     clearTimeout(timeoutId);
-                    
+
                     if (response.ok) {
                         const data = await response.json();
-                        protocol = 'http:';
-                        hostname = data.localIp || 'localhost';
-                    } else {
-                        protocol = 'http:';
-                        hostname = 'localhost';
+                        if (data.localIp) {
+                            const parsed = new URL(serverBase);
+                            parsed.hostname = data.localIp;
+                            socketUrl = parsed.origin;
+                        }
                     }
                 } catch (e) {
-                    protocol = 'http:';
-                    hostname = 'localhost';
+                    // Keep the base URL; it already points at localhost in local/Tauri mode.
                 }
             }
 
             if (!isMounted) return;
 
-            const SOCKET_SERVER_URL = `${protocol}//${hostname}:3002`;
-            newSocket = io(SOCKET_SERVER_URL);
+            newSocket = io(socketUrl);
             setSocket(newSocket);
 
             newSocket.on('connect', () => {
-                console.log(`[Sync] Connected to WebSocket Server at ${SOCKET_SERVER_URL}`);
+                console.log(`[Sync] Connected to WebSocket Server at ${socketUrl}`);
                 newSocket?.emit('request-active-sessions');
                 if (viewNameRef.current) {
                     newSocket?.emit('register-view', viewNameRef.current);
@@ -190,44 +190,10 @@ export const useBroadcastSync = (
         // Broadcast to pure local tabs instantly via BroadcastChannel
         bcRef.current?.postMessage({ ...state, id: matchId || state.id });
 
-        // Broadcast to cross-device sessions via Socket.io
+        // Broadcast to cross-device sessions via Socket.io (the server emits watch-update to watch clients)
         socket.emit('match-update', { ...state, id: matchId || state.id });
         lastBroadcastStateStr.current = stateStr;
-
-        // Sync with local watch sync plugin
-        try {
-            const lastSubEvent = state.events.slice().reverse().find(e => e.type === 'SUBSTITUTION');
-            let subOutStr = "";
-            let subInStr = "";
-            if (lastSubEvent) {
-                const team = lastSubEvent.teamId === 'HOME' ? state.homeTeam : state.awayTeam;
-                const pOut = team.players.find(p => p.id === lastSubEvent.subOutId);
-                const pIn = team.players.find(p => p.id === lastSubEvent.subInId);
-                subOutStr = pOut ? `#${pOut.number} ${pOut.name}` : "";
-                subInStr = pIn ? `#${pIn.number} ${pIn.name}` : "";
-            }
-
-            fetch('http://localhost:3000/api/sync-watch', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    homeScore: state.events ? state.events.filter(e => e.teamId === 'HOME' && e.type === 'SHOT' && e.result === 'GOAL').length : 0,
-                    awayScore: state.events ? state.events.filter(e => e.teamId === 'AWAY' && e.type === 'SHOT' && e.result === 'GOAL').length : 0,
-                    gameTime: Math.floor(Math.max(0, (state.halfDurationSeconds || 1500) - (state.timer?.elapsedSeconds || 0))) * 1000,
-                    shotClock: Math.floor(state.shotClock?.seconds || 0) * 1000,
-                    isGameTimeRunning: state.timer?.isRunning || false,
-                    isShotClockRunning: state.shotClock?.isRunning || false,
-                    period: state.currentHalf || 1,
-                    subPending: false, 
-                    latestSubId: lastSubEvent?.id || "",
-                    subOut: subOutStr,
-                    subIn: subInStr,
-                    timeoutTeam: state.timeout?.isActive ? (state.timeout.teamId === 'HOME' ? state.homeTeam.name : state.awayTeam.name) : "",
-                    watchControlMode: settings.watchControlMode
-                })
-            }).catch(() => {});
-        } catch(e) {}
-    }, [socket, settings.watchControlMode]);
+    }, [socket]);
 
     const debouncedBroadcast = useRef<NodeJS.Timeout | null>(null);
     const broadcastUpdateDebounced = useCallback((state: MatchState, delay: number = 100) => {
@@ -258,12 +224,7 @@ export const useBroadcastSync = (
                  hapticSignalId: generateUUID()
              });
         }
-        fetch('http://localhost:3000/api/sync-watch', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ hapticSignal: signalType, hapticSignalId: generateUUID() })
-        }).catch(() => {});
-    }, [socket]);
+    }, [socket, matchId]);
 
     return { broadcastUpdate, broadcastUpdateDebounced, activeSessions: combinedSessions, registerView, sendHapticSignal, socket };
 };

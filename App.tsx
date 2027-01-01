@@ -49,6 +49,7 @@ import { DialogProvider } from './contexts/DialogContext';
 import { useBroadcastSync } from './hooks/useBroadcastSync';
 import { calculateDerivedMatchState } from './utils/matchLogic';
 import { generateUUID } from './utils/uuid';
+import { getServerBase } from './lib/serverUrl';
 
 function AppContent() {
   const [view, setView] = useState<'LANDING' | 'HOME' | 'SETUP' | 'TRACK' | 'STATS' | 'JURY' | 'LIVE' | 'MATCH_HISTORY' | 'OVERALL_STATS' | 'STRATEGY' | 'LIVESTREAM_STATS' | 'STREAM_OVERLAY' | 'DIRECTOR' | 'SHOT_CLOCK' | 'SEASON_MANAGER' | 'CLUB_MANAGER' | 'SPOTTER' | 'ANALYSIS' | 'TICKER' | 'TICKER_OVERLAY' | 'TICKER_CUSTOMIZER' | 'VOTING' | 'SCOUTING_REPORT' | 'PHYSICAL_TESTING' | 'ABOUT' | 'PRIVACY' | 'SUPPORT' | 'API_DOCS' | 'COMPANION_DASHBOARD' | 'TRAINING'>(() => {
@@ -285,11 +286,7 @@ function AppContent() {
     broadcastUpdate(finalState);
     setSavedMatches(prev => [finalState, ...prev]);
     if (finalState.id) {
-       const protocol = window.location.protocol;
-       const hostname = window.location.hostname;
-       const fetchUrl = (protocol === 'tauri:' || hostname === 'tauri.localhost' || hostname === 'localhost' || hostname === '127.0.0.1')
-           ? 'http://localhost:3002' : `${window.location.origin.replace(':5173', ':3002').replace(':3000', ':3002')}`;
-       fetch(`${fetchUrl}/api/matches/active/${finalState.id}`, { method: 'DELETE' }).catch(()=>{});
+       fetch(`${getServerBase()}/api/matches/active/${finalState.id}`, { method: 'DELETE' }).catch(()=>{});
     }
     setView('STATS');
   }, [derivedMatchState, broadcastUpdate]);

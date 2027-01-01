@@ -217,6 +217,38 @@ describe('useBroadcastSync', () => {
         expect(onSpotterAction).toHaveBeenCalledWith(spotterAction);
     });
 
+    it('should send haptic signals through Socket.IO without calling sync-watch', async () => {
+        const matchState = createMockMatchState();
+        const onUpdate = vi.fn();
+
+        const { result } = await renderAndWaitForSocket('test-match', matchState, onUpdate);
+        (global.fetch as any).mockClear();
+
+        act(() => {
+            result.current.sendHapticSignal('SHORT');
+        });
+
+        expect(mockSocket.emit).toHaveBeenCalledWith('haptic-signal', expect.objectContaining({
+            matchId: 'test-match',
+            hapticSignal: 'SHORT'
+        }));
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('should broadcast updates without calling the removed sync-watch endpoint', async () => {
+        const matchState = createMockMatchState();
+        const onUpdate = vi.fn();
+
+        const { result } = await renderAndWaitForSocket('test-match', matchState, onUpdate);
+        (global.fetch as any).mockClear();
+
+        act(() => {
+            result.current.broadcastUpdate({ ...matchState, currentHalf: 2 });
+        });
+
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
     it('should prevent echo loops by not updating on own broadcasts', async () => {
         const matchState = createMockMatchState();
         const onUpdate = vi.fn();

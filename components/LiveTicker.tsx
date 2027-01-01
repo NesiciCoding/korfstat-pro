@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { Target, AlertCircle } from 'lucide-react';
+import { getServerBase } from '../lib/serverUrl';
 import type { TickerData } from '../types/ticker';
 import { getLiveTickerValues, normalizeTickerData } from '../utils/ticker';
 
-const SOCKET_URL = window.location.hostname === 'localhost' ? 'http://localhost:3002' : `http://${window.location.hostname}:3002`;
+const SOCKET_URL = getServerBase();
 
 const LiveTicker: React.FC = () => {
     const [data, setData] = useState<TickerData | null>(null);

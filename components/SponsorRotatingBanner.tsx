@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
+import { getServerBase } from '../lib/serverUrl';
 
 interface SponsorRotatingBannerProps {
     className?: string;
@@ -39,8 +40,7 @@ const SponsorRotatingBanner: React.FC<SponsorRotatingBannerProps> = ({
     const currentUrl = sponsors[currentIndex];
     const fullUrl = currentUrl.startsWith('http')
         ? currentUrl
-        : `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}${currentUrl}`;
-    // TODO: Check if the AP_URL is correct!
+        : `${getServerBase()}${currentUrl}`;
     return (
         <div className={`transition-opacity duration-500 overflow-hidden ${isVisible ? 'opacity-100' : 'opacity-0'} ${className}`}>
             <img

@@ -18,6 +18,7 @@ import SocialShareModal from '../SocialShareModal';
 import { useVoiceCommands, VoiceCommandAction } from '../../hooks/useVoiceCommands';
 import { broadcasterService } from '../../services/BroadcasterService';
 import { localServerClient } from '../../lib/localServerClient';
+import { getServerBase } from '../../lib/serverUrl';
 
 import { ContextMenuState, PendingAction, ActiveModal } from './types';
 import MatchHeader from './MatchHeader';
@@ -784,8 +785,8 @@ const MatchTracker: React.FC<MatchTrackerProps> = ({
             <h3 className="text-xl font-bold text-gray-900 mb-1">{t('matchTracker.goalOfTheMatch')}</h3>
             <p className="text-sm text-gray-500 mb-6">{t('matchTracker.voteShareDesc')}</p>
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 mb-6">
-              <div className="text-xs font-mono text-indigo-600 break-all mb-3 text-center">http://{serverIp}:3002/?view=VOTING</div>
-              <button data-testid="copy-link-btn" onClick={async () => { await navigator.clipboard.writeText(`http://${serverIp}:3002/?view=VOTING`); await alert(t('matchTracker.copySuccess')); }} className="w-full py-2 bg-indigo-600 text-white rounded-lg font-bold text-sm">{t('matchTracker.copyLink')}</button>
+              <div className="text-xs font-mono text-indigo-600 break-all mb-3 text-center">{getServerBase(serverIp)}/?view=VOTING</div>
+              <button data-testid="copy-link-btn" onClick={async () => { await navigator.clipboard.writeText(`${getServerBase(serverIp)}/?view=VOTING`); await alert(t('matchTracker.copySuccess')); }} className="w-full py-2 bg-indigo-600 text-white rounded-lg font-bold text-sm">{t('matchTracker.copyLink')}</button>
             </div>
             <div className="space-y-3">
               <button data-testid="reset-votes-btn" onClick={() => socket?.emit('vote-reset')} className="w-full py-3 bg-red-100 text-red-700 rounded-xl font-bold text-sm hover:bg-red-200 transition-colors">{t('matchTracker.resetVotes')}</button>

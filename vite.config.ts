@@ -7,9 +7,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { visualizer } from 'rollup-plugin-visualizer';
 
-import { watchSyncPlugin } from './config/vite-plugins/watch-sync';
-
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   
   // Mixed Vite/Vitest plugin types come from different bundled Vite versions.
@@ -46,10 +44,6 @@ export default defineConfig(({ command, mode }) => {
       }
     })
   ];
-
-  if (command === 'serve') {
-    plugins.push(watchSyncPlugin);
-  }
 
   return {
     base: './',

@@ -4,24 +4,15 @@ import { MatchState, TeamId } from '../types';
 import { ArrowLeft, Target, ShieldAlert, BadgeX, Activity, Mic, MicOff, Info } from 'lucide-react';
 import { useVoiceCommands, VoiceCommandAction } from '../hooks/useVoiceCommands';
 import { useTranslation } from 'react-i18next';
+import { getServerBase } from '../lib/serverUrl';
 
 interface SpotterViewProps {
     matchState: MatchState;
     onBack: () => void;
 }
 
-// Ensure socket connection logic matches App.tsx networking
-const getSocketUrl = () => {
-    const protocol = window.location.protocol;
-    const hostname = window.location.hostname;
-    if (protocol === 'tauri:' || hostname === 'tauri.localhost' || hostname === 'localhost' || hostname === '127.0.0.1') {
-        return 'http://localhost:3002';
-    }
-    // For companion devices, connect to the IP in the URL
-    return `${window.location.origin.replace(':5173', ':3002').replace(':3000', ':3002')}`;
-};
-
-const socket: Socket = io(getSocketUrl());
+// Socket networking uses the same resolved server base as the rest of the client.
+const socket: Socket = io(getServerBase());
 
 const SpotterView: React.FC<SpotterViewProps> = ({ matchState, onBack }) => {
     const { t } = useTranslation();

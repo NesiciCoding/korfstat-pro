@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { getServerBase } from '../lib/serverUrl';
 import type { TickerData } from '../types/ticker';
 import { getLiveTickerValues, normalizeTickerData } from '../utils/ticker';
 
@@ -19,7 +20,7 @@ const TickerOverlay: React.FC = () => {
   const showShotClock = searchParams.get('sc') === 'true';
 
   useEffect(() => {
-    const socket: Socket = io(window.location.origin);
+    const socket: Socket = io(getServerBase());
 
     const joinMatch = (matchId: string | null | undefined, force = false) => {
       if (!matchId) return;
@@ -42,7 +43,7 @@ const TickerOverlay: React.FC = () => {
         joinMatch(matchIdParam, true);
       } else {
         // Initial fetch for latest
-        fetch(`${window.location.origin}/api/ticker`)
+        fetch(`${getServerBase()}/api/ticker`)
           .then(res => res.json())
           .then(initialData => applyData(initialData))
           .catch(console.error);
