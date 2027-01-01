@@ -32,6 +32,7 @@ vi.mock('@supabase/supabase-js', () => ({
         order: vi.fn().mockReturnThis(),
         limit: vi.fn().mockReturnThis(),
         single: vi.fn().mockReturnThis(),
+        rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
     })),
 }));
 
