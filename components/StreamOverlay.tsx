@@ -129,9 +129,6 @@ const StreamOverlay: React.FC<StreamOverlayProps> = ({ matchState, socket }) => 
 
     return (
         <>
-            {/* Font Import */}
-            <style>{fontConfig.cssImport}</style>
-
             {/* Custom Animations */}
             <style>{`
                 @keyframes popupSlideIn {

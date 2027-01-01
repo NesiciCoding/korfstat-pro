@@ -84,27 +84,22 @@ export const THEME_PRESETS: Record<OverlayTheme, {
 
 export const FONT_OPTIONS: Record<OverlayFont, {
     name: string;
-    cssImport: string;
     fontFamily: string;
 }> = {
     roboto: {
         name: 'Roboto',
-        cssImport: '@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap");',
         fontFamily: '"Roboto", sans-serif',
     },
     inter: {
         name: 'Inter',
-        cssImport: '@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap");',
         fontFamily: '"Inter", sans-serif',
     },
     montserrat: {
         name: 'Montserrat',
-        cssImport: '@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap");',
         fontFamily: '"Montserrat", sans-serif',
     },
     oswald: {
         name: 'Oswald',
-        cssImport: '@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&display=swap");',
         fontFamily: '"Oswald", sans-serif',
     },
 };
