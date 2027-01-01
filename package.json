@@ -2,6 +2,7 @@
   "name": "korfstat-pro",
   "private": true,
   "version": "0.9.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -16,6 +17,7 @@
     "test:e2e": "playwright test",
     "coverage": "vitest run --coverage",
     "analyze": "vite build && open dist/stats.html",
+    "check:versions": "node scripts/check-versions.mjs",
     "prepare": "husky",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",

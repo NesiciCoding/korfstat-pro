@@ -1,10 +1,10 @@
 [package]
-name = "app"
-version = "0.7.0"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
-repository = ""
+name = "korfstat-pro"
+version = "0.9.0"
+description = "KorfStat Pro - korfball statistics, broadcasting and livestreaming software"
+authors = ["NesiciCoding"]
+license = "MIT"
+repository = "https://github.com/NesiciCoding/korfstat-pro"
 edition = "2021"
 rust-version = "1.77.2"
 
