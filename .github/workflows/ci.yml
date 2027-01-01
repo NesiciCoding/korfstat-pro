@@ -78,6 +78,11 @@ jobs:
     - name: Build application
       run: npm run build
       env:
+        # The GitHub Pages site is a demo. These secrets are optional: when a
+        # secret is not set, GitHub passes an empty value and the app still
+        # builds and runs in Offline/Guest Mode.
+        VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+        VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         VITE_GEMINI_API_KEY: ${{ secrets.VITE_GEMINI_API_KEY }}
     
     - name: Upload Pages artifact
