@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from '../../App';
+import { supabase } from '../../lib/supabase';
 
 // Mock components with RELATIVE paths
 vi.mock('../MatchSetup', () => ({ default: ({ onStartMatch }: any) => <div data-testid="match-setup"><button onClick={() => onStartMatch({ id: 'H', players: [] }, { id: 'A', players: [] })}>Start</button></div> }));
@@ -15,6 +16,7 @@ vi.mock('../LivestreamView', () => ({ default: () => <div data-testid="livestrea
 vi.mock('../StreamOverlay', () => ({ default: () => <div data-testid="stream-overlay">Overlay</div> }));
 vi.mock('../DirectorDashboard', () => ({ default: () => <div data-testid="director-dashboard">Director Dashboard</div> }));
 vi.mock('../ShotClockView', () => ({ default: () => <div data-testid="shot-clock-view">Shot Clock</div> }));
+vi.mock('../SpectatorVoting', () => ({ default: () => <div data-testid="spectator-voting">Voting</div> }));
 vi.mock('../SpotterView', () => ({ default: () => <div data-testid="spotter-view">Spotter View</div> }));
 vi.mock('../MatchHistory', () => ({ 
     default: ({ matches, onDeleteMatch, onAnalyzeMatch, onBack }: any) => (
@@ -41,7 +43,15 @@ vi.mock('../../lib/supabase', () => ({
       getSession: vi.fn(() => Promise.resolve({ data: { session: null }, error: null })),
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       signOut: vi.fn(() => Promise.resolve()),
-    }
+    },
+    from: vi.fn(() => ({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          order: vi.fn(() => Promise.resolve({ data: [], error: null })),
+          maybeSingle: vi.fn(() => Promise.resolve({ data: null, error: null })),
+        })),
+      })),
+    })),
   }
 }));
 
@@ -106,6 +116,8 @@ Object.defineProperty(window, 'matchMedia', {
 describe('App Navigation', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: null }, error: null } as any);
+        window.history.replaceState({}, '', '/');
         localStorage.clear();
         localStorage.clear();
         // Provide a configured match to allow dashboard access
@@ -259,5 +271,43 @@ describe('App Navigation', () => {
         expect(await screen.findByTestId('match-analysis')).toBeInTheDocument();
         fireEvent.click(screen.getByText('Back'));
         expect(await screen.findByTestId('match-history')).toBeInTheDocument();
+    });
+
+    afterEach(() => {
+        window.history.replaceState({}, '', '/');
+    });
+
+    const setViewParam = (view: string) => {
+        window.history.replaceState({}, '', `/?view=${view}`);
+    };
+
+    it.each([
+        ['SHOT_CLOCK', 'shot-clock-view'],
+        ['STREAM_OVERLAY', 'stream-overlay'],
+        ['LIVE', 'live-stats-view'],
+        ['VOTING', 'spectator-voting'],
+    ])('renders public display view %s without login or club', async (view, testId) => {
+        setViewParam(view);
+        render(<App />);
+        expect(await screen.findByTestId(testId)).toBeInTheDocument();
+        expect(screen.queryByText(/Continue in Offline\/Guest Mode/i)).not.toBeInTheDocument();
+    });
+
+    it('renders a public display view for a logged-in user without a club', async () => {
+        vi.mocked(supabase.auth.getSession).mockResolvedValue({
+            data: { session: { user: { id: 'user-without-club' } } },
+            error: null,
+        } as any);
+        setViewParam('SHOT_CLOCK');
+        render(<App />);
+        expect(await screen.findByTestId('shot-clock-view')).toBeInTheDocument();
+        expect(screen.queryByText(/Create your club/i)).not.toBeInTheDocument();
+    });
+
+    it('still requires login for a write view', async () => {
+        setViewParam('TRACK');
+        render(<App />);
+        expect(await screen.findByText(/Continue in Offline\/Guest Mode/i)).toBeInTheDocument();
+        expect(screen.queryByTestId('match-tracker')).not.toBeInTheDocument();
     });
 });

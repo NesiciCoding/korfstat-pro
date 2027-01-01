@@ -32,6 +32,8 @@ interface Member {
 const ClubSettingsPanel: React.FC = () => {
   const { activeClub, role, plan, refreshClub } = useClub();
   const [copied, setCopied] = useState(false);
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState<string | null>(null);
@@ -42,6 +44,26 @@ const ClubSettingsPanel: React.FC = () => {
   useEffect(() => {
     if (activeClub?.id) loadMembers();
   }, [activeClub?.id]);
+
+  useEffect(() => {
+    if (activeClub?.id && (role === 'owner' || role === 'admin')) {
+      loadInviteCode();
+    } else {
+      setInviteCode(null);
+    }
+  }, [activeClub?.id, role]);
+
+  const loadInviteCode = async () => {
+    if (!activeClub?.id) return;
+    try {
+      const { data, error } = await supabase.rpc('get_club_invite', { p_club_id: activeClub.id });
+      if (error) throw error;
+      setInviteCode(typeof data === 'string' ? data : null);
+    } catch (err: any) {
+      console.error('Failed to load invite code:', err);
+      setInviteCode(null);
+    }
+  };
 
   const loadMembers = async () => {
     if (!activeClub?.id) return;
@@ -67,6 +89,14 @@ const ClubSettingsPanel: React.FC = () => {
     navigator.clipboard.writeText(activeClub.id).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  const handleCopyInviteCode = () => {
+    if (!inviteCode) return;
+    navigator.clipboard.writeText(inviteCode).then(() => {
+      setInviteCopied(true);
+      setTimeout(() => setInviteCopied(false), 2000);
     });
   };
 
@@ -181,11 +211,42 @@ const ClubSettingsPanel: React.FC = () => {
           </div>
         </div>
 
+        {/* Invite code (owners and admins only) */}
+        {isOwnerOrAdmin && (
+          <div className="bg-gray-900 rounded-lg p-3 mb-3">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Invite code</span>
+              <span className="text-xs text-gray-500">Share this to invite members</span>
+            </div>
+            <div className="flex items-center gap-2">
+              {inviteCode ? (
+                <>
+                  <code
+                    data-testid="club-invite-code"
+                    className="flex-1 text-xs text-gray-300 font-mono truncate"
+                  >
+                    {inviteCode}
+                  </code>
+                  <button
+                    data-testid="copy-invite-code-btn"
+                    onClick={handleCopyInviteCode}
+                    className="flex items-center gap-1 px-2 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white rounded text-xs font-semibold transition-colors shrink-0"
+                  >
+                    {inviteCopied ? <Check size={12} className="text-green-400" /> : <Copy size={12} />}
+                    {inviteCopied ? 'Copied!' : 'Copy'}
+                  </button>
+                </>
+              ) : (
+                <span className="text-xs text-gray-500">Loading invite code…</span>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Club ID */}
         <div className="bg-gray-900 rounded-lg p-3">
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Club ID</span>
-            <span className="text-xs text-gray-500">Share this to invite members</span>
           </div>
           <div className="flex items-center gap-2">
             <code

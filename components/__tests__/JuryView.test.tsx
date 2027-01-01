@@ -44,14 +44,14 @@ describe('JuryView', () => {
 
     it('renders jury interface title', () => {
         const matchState = createMockMatchState();
-        render(<JuryView matchState={matchState} onUpdateMatch={mockOnUpdateMatch} onBack={mockOnBack} />);
+        render(<JuryView matchState={matchState} onUpdateMatch={mockOnUpdateMatch} onBack={mockOnBack} sendHapticSignal={vi.fn()} />);
 
         expect(screen.getByText(/Jury.*Table Officials Interface/i)).toBeInTheDocument();
     });
 
     it('displays team names', () => {
         const matchState = createMockMatchState();
-        render(<JuryView matchState={matchState} onUpdateMatch={mockOnUpdateMatch} onBack={mockOnBack} />);
+        render(<JuryView matchState={matchState} onUpdateMatch={mockOnUpdateMatch} onBack={mockOnBack} sendHapticSignal={vi.fn()} />);
 
         expect(screen.getByText('Home Blazers')).toBeInTheDocument();
         expect(screen.getByText('Away Stars')).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe('JuryView', () => {
             shotClock: { seconds: 30, isRunning: false }    // 30 (no 1 or 2)
         });
 
-        render(<JuryView matchState={matchState} onUpdateMatch={mockOnUpdateMatch} onBack={mockOnBack} />);
+        render(<JuryView matchState={matchState} onUpdateMatch={mockOnUpdateMatch} onBack={mockOnBack} sendHapticSignal={vi.fn()} />);
 
         // Should show foul counts
         // Should show foul counts - use more specific matcher to avoid colliding with clock/buttons
@@ -84,7 +84,7 @@ describe('JuryView', () => {
             halfDurationSeconds: 1800
         });
 
-        render(<JuryView matchState={matchState} onUpdateMatch={mockOnUpdateMatch} onBack={mockOnBack} />);
+        render(<JuryView matchState={matchState} onUpdateMatch={mockOnUpdateMatch} onBack={mockOnBack} sendHapticSignal={vi.fn()} />);
 
         // 1800 - 300 = 1500 seconds = 25:00
         expect(screen.getByText('25:00')).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe('JuryView', () => {
 
     it('calls onBack when back button is clicked', () => {
         const matchState = createMockMatchState();
-        render(<JuryView matchState={matchState} onUpdateMatch={mockOnUpdateMatch} onBack={mockOnBack} />);
+        render(<JuryView matchState={matchState} onUpdateMatch={mockOnUpdateMatch} onBack={mockOnBack} sendHapticSignal={vi.fn()} />);
 
         const backButton = screen.getByRole('button', { name: /Back/i });
         fireEvent.click(backButton);
@@ -243,4 +243,3 @@ describe('JuryView', () => {
         }));
     });
 });
-

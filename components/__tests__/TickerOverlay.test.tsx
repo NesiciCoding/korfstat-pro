@@ -16,17 +16,35 @@ vi.mock('socket.io-client', () => ({
 }));
 
 describe('TickerOverlay', () => {
-  const mockTickerData = {
-    homeTeam: { name: 'Royals', color: '#ff0000', score: 10 },
-    awayTeam: { name: 'Wolves', color: '#0000ff', score: 8 },
-    timer: { display: '12:34', isRunning: true, remaining: 754 },
-    period: 1,
-    shotClock: 14
-  };
+  const makeTickerData = () => ({
+    matchId: 'test-match',
+    status: 'LIVE',
+    clock: {
+      period: 1,
+      timerRunning: true,
+      timeRemaining: 754,
+      elapsedSeconds: 746,
+      halfDurationSeconds: 1500,
+      currentMinute: 13,
+      display: '12:34'
+    },
+    score: {
+      home: 10,
+      away: 8,
+      homeTeam: 'Royals',
+      awayTeam: 'Wolves',
+      homeColor: '#ff0000',
+      awayColor: '#0000ff'
+    },
+    shotClock: 14,
+    shotClockRunning: false,
+    updatedAt: Date.now(),
+    lastEvent: null
+  });
 
   beforeEach(() => {
     vi.clearAllMocks();
-    
+
     // Define origin and search before render
     const location = {
       origin: 'http://localhost',
@@ -38,20 +56,20 @@ describe('TickerOverlay', () => {
       configurable: true
     });
 
-    global.fetch = vi.fn().mockImplementation(() => 
+    global.fetch = vi.fn().mockImplementation(() =>
       Promise.resolve({
         ok: true,
-        json: () => Promise.resolve(mockTickerData)
+        json: () => Promise.resolve(makeTickerData())
       })
     );
   });
 
   it('should render the team names and scores from initial fetch', async () => {
     render(<TickerOverlay />);
-    
+
     const connectCallback = mockSocketOn.mock.calls.find(call => call[0] === 'connect')?.[1];
     if (connectCallback) connectCallback();
-    
+
     await waitFor(() => {
       expect(screen.getByText('Royals')).toBeInTheDocument();
       expect(screen.getByText('10')).toBeInTheDocument();
@@ -62,18 +80,17 @@ describe('TickerOverlay', () => {
 
   it('should update the UI when receiving ticker-update from socket', async () => {
     render(<TickerOverlay />);
-    
+
     const connectCallback = mockSocketOn.mock.calls.find(call => call[0] === 'connect')?.[1];
     if (connectCallback) connectCallback();
 
     await waitFor(() => {
       expect(screen.getByText('Royals')).toBeInTheDocument();
     });
-    
-    // Find the ticker-update registration
+
     const updateCallback = mockSocketOn.mock.calls.find(call => call[0] === 'ticker-update')[1];
-    
-    const updatedData = { ...mockTickerData, homeTeam: { ...mockTickerData.homeTeam, score: 11 } };
+    const updatedData = makeTickerData();
+    updatedData.score.home = 11;
     updateCallback(updatedData);
 
     await waitFor(() => {
@@ -83,34 +100,32 @@ describe('TickerOverlay', () => {
 
   it('should show the shot clock if the sc parameter is true', async () => {
     render(<TickerOverlay />);
-    
+
     const connectCallback = mockSocketOn.mock.calls.find(call => call[0] === 'connect')?.[1];
     if (connectCallback) connectCallback();
 
     await waitFor(() => {
-      expect(screen.getByText('14')).toBeInTheDocument();
+      expect(screen.getByTestId('ticker-overlay-shot-clock')).toHaveTextContent('14');
     });
   });
 
   it('should hide the shot clock if the sc parameter is false', async () => {
     window.location.search = '?theme=modern&sc=false';
     render(<TickerOverlay />);
-    
+
     const connectCallback = mockSocketOn.mock.calls.find(call => call[0] === 'connect')?.[1];
     if (connectCallback) connectCallback();
 
     await waitFor(() => {
-      expect(screen.queryByText('14')).not.toBeInTheDocument(); // Expect not to find it, but wait for data first
-      // Better: Wait for Royals to be in the document (data loaded), then assert no '14'
       expect(screen.getByText('Royals')).toBeInTheDocument();
     });
-    
-    expect(screen.queryByText('14')).not.toBeInTheDocument();
+
+    expect(screen.queryByTestId('ticker-overlay-shot-clock')).not.toBeInTheDocument();
   });
 
   it('should show disconnect warning when socket is down', async () => {
     render(<TickerOverlay />);
-    
+
     const connectCallback = mockSocketOn.mock.calls.find(call => call[0] === 'connect')?.[1];
     if (connectCallback) connectCallback();
 
@@ -118,7 +133,6 @@ describe('TickerOverlay', () => {
       expect(screen.getByText('Royals')).toBeInTheDocument();
     });
 
-    // Trigger disconnect callback
     const disconnectCallback = mockSocketOn.mock.calls.find(call => call[0] === 'disconnect')?.[1];
     if (disconnectCallback) disconnectCallback();
 

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "KorfStat Pro",
-  "version": "0.7.0",
+  "version": "0.9.0",
   "identifier": "com.nesicicoding.korfstatpro",
   "build": {
     "frontendDist": "../dist",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "KorfStat Pro Server",
+        "title": "KorfStat Pro",
         "width": 800,
         "height": 600,
         "resizable": true,
@@ -20,7 +20,8 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: asset: http://asset.localhost https://asset.localhost https://*.supabase.co https://api.qrserver.com http://localhost:* http://127.0.0.1:* http://*:3001 http://*:3002 https:; media-src 'self' blob: data: http://localhost:* http://127.0.0.1:* http://*:3001 http://*:3002 https:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost https://*.supabase.co wss://*.supabase.co http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* http://*:3001 http://*:3002 ws://*:3001 ws://*:3002 ws://*:4455 http://*:4455 http://*:8888 ws://*:8888; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'",
+      "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: asset: http://asset.localhost https://asset.localhost https://*.supabase.co https://api.qrserver.com http://localhost:* http://127.0.0.1:* http://*:3001 http://*:3002 https:; media-src 'self' blob: data: http://localhost:* http://127.0.0.1:* http://*:3001 http://*:3002 https:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost https://*.supabase.co wss://*.supabase.co http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* http://*:3001 http://*:3002 ws://*:3001 ws://*:3002 ws://*:4455 http://*:4455 http://*:8888 ws://*:8888; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
     }
   },
   "bundle": {
