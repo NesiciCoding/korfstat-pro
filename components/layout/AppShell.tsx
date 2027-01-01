@@ -30,6 +30,7 @@ const SHELL_EXEMPT = new Set([
   'TICKER_OVERLAY',
   'STREAM_OVERLAY',
   'SHOT_CLOCK',
+  'LIVE',
   'VOTING',
   'ABOUT',
   'PRIVACY',
