@@ -1,37 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { Target, AlertCircle } from 'lucide-react';
-
-// Use standard types if available, otherwise define simple ones for the ticker
-interface TickerData {
-    matchId: string;
-    status: string;
-    clock: {
-        period: number;
-        timerRunning: boolean;
-        timeRemaining: number;
-        currentMinute: number;
-    };
-    score: {
-        home: number;
-        away: number;
-        homeTeam: string;
-        awayTeam: string;
-        homeColor: string;
-        awayColor: string;
-    };
-    lastEvent: {
-        type: string;
-        description: string;
-        timestamp: number;
-    } | null;
-}
+import type { TickerData } from '../types/ticker';
+import { getLiveTickerValues, normalizeTickerData } from '../utils/ticker';
 
 const SOCKET_URL = window.location.hostname === 'localhost' ? 'http://localhost:3002' : `http://${window.location.hostname}:3002`;
 
 const LiveTicker: React.FC = () => {
     const [data, setData] = useState<TickerData | null>(null);
     const [status, setStatus] = useState<'CONNECTING' | 'LIVE' | 'OFFLINE'>('CONNECTING');
+    const [now, setNow] = useState(() => Date.now());
+    const dataRef = useRef<TickerData | null>(null);
+    const joinedMatchRef = useRef<string | null>(null);
 
     useEffect(() => {
         const socket: Socket = io(SOCKET_URL, {
@@ -40,35 +20,55 @@ const LiveTicker: React.FC = () => {
             reconnectionDelay: 1000,
         });
 
+        const joinMatch = (matchId: string | null | undefined, force = false) => {
+            if (!matchId) return;
+            if (!force && joinedMatchRef.current === matchId) return;
+            joinedMatchRef.current = matchId;
+            (socket as any).emit?.('join-match', matchId);
+        };
+
+        const applyData = (incoming: unknown) => {
+            const normalized = normalizeTickerData(incoming);
+            if (!normalized) return;
+            dataRef.current = normalized;
+            setData(normalized);
+            joinMatch(normalized.matchId);
+        };
+
         socket.on('connect', () => {
             console.log('[Ticker] Connected');
             setStatus('LIVE');
+            joinMatch(dataRef.current?.matchId, true);
         });
 
-        socket.on('ticker-update', (newData: TickerData) => {
+        socket.on('ticker-update', (newData: unknown) => {
             console.log('[Ticker] Update:', newData);
-            setData(newData);
+            applyData(newData);
         });
 
         socket.on('disconnect', () => {
             console.log('[Ticker] Disconnected');
+            joinedMatchRef.current = null;
             setStatus('OFFLINE');
         });
 
         // Initial fetch via REST API
         fetch(`${SOCKET_URL}/api/ticker`)
             .then(res => res.json())
-            .then(initialData => {
-                if (initialData && !initialData.message) {
-                    setData(initialData);
-                }
-            })
+            .then(initialData => applyData(initialData))
             .catch(err => console.error('[Ticker] Fetch error:', err));
 
         return () => {
             socket.disconnect();
         };
     }, []);
+
+    useEffect(() => {
+        setNow(Date.now());
+        if (!data || (!data.clock.timerRunning && !data.shotClockRunning)) return;
+        const timer = setInterval(() => setNow(Date.now()), 250);
+        return () => clearInterval(timer);
+    }, [data]);
 
     if (!data) {
         return (
@@ -87,6 +87,8 @@ const LiveTicker: React.FC = () => {
             </div>
         );
     }
+
+    const live = getLiveTickerValues(data, now);
 
     return (
         <div className="flex flex-col h-screen bg-white dark:bg-zinc-950 font-sans overflow-hidden">
@@ -110,11 +112,16 @@ const LiveTicker: React.FC = () => {
                 {/* Clock / VS */}
                 <div className="flex flex-col items-center justify-center px-4 w-24">
                     <div className="text-2xl font-black font-mono text-zinc-900 dark:text-white leading-none">
-                        {data.clock.currentMinute}'
+                        {live.currentMinute}'
                     </div>
                     <div className="text-[10px] font-bold text-zinc-400 uppercase mt-1">
                         {data.clock.period === 1 ? '1st' : data.clock.period === 2 ? '2nd' : `P${data.clock.period}`} HALF
                     </div>
+                    {live.shotClock !== null && (
+                        <div data-testid="live-ticker-shot-clock" className="text-[10px] font-bold text-amber-500 uppercase mt-1">
+                            SC {live.shotClock}
+                        </div>
+                    )}
                 </div>
 
                 {/* Away */}
