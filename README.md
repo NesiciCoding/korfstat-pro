@@ -61,6 +61,8 @@ Cloud sync, clubs, and subscriptions use [Supabase](https://supabase.com/). The 
    ```
 5. Restart `npm run dev:multi`. Sign in, then create a club or join one with the invite code from Club Settings (owners and admins can see the code).
 
+> **Note:** Without these values the login page shows a setup banner and cloud sign-in is disabled, but you can still use **Offline/Guest Mode** with match tracking, statistics, timers and all core features. The GitHub Pages demo works the same way.
+
 **Migrating existing local matches (optional):** `scripts/backfillToSupabase.js` uploads SQLite matches to Supabase. It needs server-side variables that must never be exposed in the browser bundle:
 
 ```bash
@@ -140,9 +142,17 @@ npm run preview
 ### Deployment Options
 
 **Option 1: Static Hosting (Netlify, Vercel, GitHub Pages)**
-1. Run `npm run build`
-2. Deploy the `dist` folder to your hosting service
-3. Set environment variables in your hosting dashboard
+1. Set the build environment variables in your hosting dashboard:
+   - `VITE_SUPABASE_URL` (optional, needed for cloud sign-in and sync)
+   - `VITE_SUPABASE_ANON_KEY` (optional, needed for cloud sign-in and sync)
+2. Run `npm run build`
+3. Deploy the `dist` folder to your hosting service
+
+**GitHub Pages (this repository's CI workflow):**
+The Pages site is a demo and always deploys. To enable cloud sign-in on it, add both values as repository secrets:
+1. Open **Settings > Secrets and variables > Actions**.
+2. Add repository secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. The `build` job passes the secrets to the build when they are set. Without them the build still succeeds and the demo uses Offline/Guest Mode.
 
 **Option 2: VPS/Server Deployment**
 1. Clone the repository on your server
@@ -161,6 +171,8 @@ npm run preview
    Open `http://<server-ip>:3002` in a browser.
 
 **Environment Variables for Production:**
+- `VITE_SUPABASE_URL` - Your Supabase project URL (optional, needed for cloud sign-in and sync)
+- `VITE_SUPABASE_ANON_KEY` - Your Supabase anon key (optional, needed for cloud sign-in and sync)
 - `VITE_GEMINI_API_KEY` - Your Gemini API key
 - Configure CORS in `server/index.js` for your domain
 
@@ -186,6 +198,11 @@ If you see errors about "npm run build" failing, it usually means there is a con
 **"WebSocket connection failed"**
 - Ensure the server is running (this should start automatically with `npm run dev:multi`).
 - Check your firewall settings if using multiple devices on the network.
+
+**"Cloud sign-in is not configured"**
+- Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`, then restart the dev server.
+- For the GitHub Pages site, add both values as repository secrets under **Settings > Secrets and variables > Actions**.
+- Without them you can still use **Offline/Guest Mode**.
 
 **"AI features not working"**
 - Verify your `VITE_GEMINI_API_KEY` is set correctly in the `.env` file.
